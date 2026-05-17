@@ -1,0 +1,1592 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>YouTube Rotate Pro — Rotate Any Video, Any Angle</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,300&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --red: #FF0000;
+  --red-dim: #cc0000;
+  --red-glow: rgba(255,0,0,0.15);
+  --red-faint: rgba(255,0,0,0.06);
+  --bg: #080808;
+  --bg2: #0f0f0f;
+  --bg3: #161616;
+  --surface: rgba(255,255,255,0.04);
+  --border: rgba(255,255,255,0.08);
+  --border-red: rgba(255,0,0,0.25);
+  --text: #f0ede8;
+  --text-dim: #888;
+  --text-faint: #444;
+  --mono: 'JetBrains Mono', monospace;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  font-weight: 300;
+  overflow-x: hidden;
+  cursor: none;
+}
+
+/* ── CUSTOM CURSOR ── */
+.cursor {
+  position: fixed;
+  width: 10px; height: 10px;
+  background: var(--red);
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 99999;
+  transform: translate(-50%, -50%);
+  transition: transform 0.1s, width 0.2s, height 0.2s, opacity 0.2s;
+  mix-blend-mode: normal;
+}
+.cursor-ring {
+  position: fixed;
+  width: 36px; height: 36px;
+  border: 1px solid rgba(255,0,0,0.4);
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 99998;
+  transform: translate(-50%, -50%);
+  transition: transform 0.15s ease, width 0.3s, height 0.3s;
+}
+body:hover .cursor { opacity: 1; }
+a:hover ~ .cursor, button:hover ~ .cursor { width: 16px; height: 16px; }
+
+/* ── NOISE OVERLAY ── */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+  pointer-events: none;
+  z-index: 9998;
+  opacity: 0.4;
+}
+
+/* ── NAV ── */
+nav {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 48px;
+  background: rgba(8,8,8,0.8);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+}
+
+.nav-logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+}
+
+.nav-logo-icon {
+  width: 32px; height: 32px;
+  background: var(--red);
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px;
+  box-shadow: 0 0 20px rgba(255,0,0,0.3);
+}
+
+.nav-logo-text {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 22px;
+  letter-spacing: 0.05em;
+  color: var(--text);
+}
+
+.nav-logo-text span { color: var(--red); }
+
+.nav-links {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  list-style: none;
+}
+
+.nav-links a {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--text-dim);
+  text-decoration: none;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  transition: color 0.2s;
+}
+
+.nav-links a:hover { color: var(--text); }
+
+.nav-cta {
+  background: var(--red);
+  color: #fff !important;
+  padding: 9px 20px;
+  border-radius: 6px;
+  font-weight: 500 !important;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+  transition: all 0.2s !important;
+  box-shadow: 0 0 20px rgba(255,0,0,0.2);
+}
+.nav-cta:hover { background: #e60000 !important; box-shadow: 0 0 30px rgba(255,0,0,0.4) !important; transform: translateY(-1px); }
+
+/* ── HERO ── */
+.hero {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 120px 24px 80px;
+  position: relative;
+  overflow: hidden;
+}
+
+/* BIG background text */
+.hero-bg-text {
+  position: absolute;
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: clamp(120px, 20vw, 280px);
+  color: rgba(255,0,0,0.04);
+  letter-spacing: -0.02em;
+  user-select: none;
+  white-space: nowrap;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+/* Radial glow behind hero */
+.hero::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 600px; height: 600px;
+  background: radial-gradient(circle, rgba(255,0,0,0.08) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+/* Grid lines */
+.hero::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(255,255,255,0.02) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,0.02) 1px, transparent 1px);
+  background-size: 60px 60px;
+  pointer-events: none;
+  mask-image: radial-gradient(ellipse 80% 60% at 50% 50%, black 40%, transparent 100%);
+}
+
+.hero-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--red-faint);
+  border: 1px solid var(--border-red);
+  border-radius: 99px;
+  padding: 6px 16px;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--red);
+  margin-bottom: 32px;
+  animation: fadeUp 0.8s ease both;
+}
+
+.hero-badge::before {
+  content: '';
+  width: 6px; height: 6px;
+  background: var(--red);
+  border-radius: 50%;
+  animation: pulse 2s infinite;
+}
+
+@keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.4;transform:scale(0.8)} }
+
+.hero-title {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: clamp(64px, 10vw, 140px);
+  line-height: 0.92;
+  letter-spacing: -0.01em;
+  margin-bottom: 28px;
+  animation: fadeUp 0.8s 0.1s ease both;
+}
+
+.hero-title .line-red { color: var(--red); display: block; }
+.hero-title .line-dim { color: rgba(255,255,255,0.25); display: block; }
+
+.hero-sub {
+  font-size: clamp(15px, 2vw, 19px);
+  font-weight: 300;
+  color: var(--text-dim);
+  max-width: 520px;
+  line-height: 1.7;
+  margin-bottom: 48px;
+  animation: fadeUp 0.8s 0.2s ease both;
+}
+
+.hero-actions {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  animation: fadeUp 0.8s 0.3s ease both;
+}
+
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--red);
+  color: #fff;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  padding: 14px 28px;
+  border-radius: 8px;
+  text-decoration: none;
+  border: none;
+  cursor: pointer;
+  transition: all 0.2s;
+  box-shadow: 0 0 40px rgba(255,0,0,0.25), 0 4px 20px rgba(0,0,0,0.4);
+  letter-spacing: 0.02em;
+}
+.btn-primary:hover { background: #e60000; transform: translateY(-2px); box-shadow: 0 0 60px rgba(255,0,0,0.35), 0 8px 30px rgba(0,0,0,0.5); }
+.btn-primary:active { transform: translateY(0); }
+
+.btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: transparent;
+  color: var(--text-dim);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 14px;
+  font-weight: 400;
+  padding: 14px 24px;
+  border-radius: 8px;
+  text-decoration: none;
+  border: 1px solid var(--border);
+  cursor: pointer;
+  transition: all 0.2s;
+  letter-spacing: 0.02em;
+}
+.btn-ghost:hover { border-color: rgba(255,255,255,0.2); color: var(--text); background: var(--surface); }
+
+/* Hero video mockup */
+.hero-mockup {
+  margin-top: 72px;
+  position: relative;
+  width: 100%;
+  max-width: 900px;
+  animation: fadeUp 0.8s 0.4s ease both;
+}
+
+.mockup-browser {
+  background: #0a0a0a;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 40px 120px rgba(0,0,0,0.8), 0 0 60px rgba(255,0,0,0.08);
+}
+
+.mockup-bar {
+  background: #111;
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.mockup-dots { display: flex; gap: 6px; }
+.mockup-dot { width: 10px; height: 10px; border-radius: 50%; }
+.mockup-dot:nth-child(1) { background: #ff5f57; }
+.mockup-dot:nth-child(2) { background: #febc2e; }
+.mockup-dot:nth-child(3) { background: #28c840; }
+
+.mockup-url {
+  flex: 1;
+  background: #1a1a1a;
+  border-radius: 4px;
+  padding: 5px 12px;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--text-dim);
+  text-align: center;
+}
+
+.mockup-screen {
+  position: relative;
+  aspect-ratio: 16/9;
+  background: #000;
+  overflow: hidden;
+}
+
+/* Simulated YouTube screen */
+.yt-bg {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, #050510 0%, #0a0518 30%, #000820 70%, #001008 100%);
+}
+
+.yt-video-area {
+  position: absolute;
+  left: 0; top: 0;
+  width: 68%; height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+/* Rotating video content */
+.video-content {
+  width: 90%;
+  aspect-ratio: 16/9;
+  background: linear-gradient(135deg, #1a0808, #000);
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  overflow: hidden;
+  animation: videoTilt 6s ease-in-out infinite alternate;
+}
+
+@keyframes videoTilt {
+  0%   { transform: rotate(0deg); }
+  30%  { transform: rotate(0deg); }
+  50%  { transform: rotate(-15deg) scale(0.85); }
+  80%  { transform: rotate(-15deg) scale(0.85); }
+  100% { transform: rotate(0deg); }
+}
+
+/* Neon grid inside video */
+.video-content svg {
+  position: absolute;
+  inset: 0;
+  width: 100%; height: 100%;
+  opacity: 0.5;
+}
+
+.video-play {
+  width: 40px; height: 40px;
+  background: rgba(255,0,0,0.9);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px;
+  color: #fff;
+  z-index: 1;
+  box-shadow: 0 0 30px rgba(255,0,0,0.5);
+}
+
+/* Overlay bar on video */
+.yt-overlay-bar {
+  position: absolute;
+  top: 12px; right: 4%;
+  display: flex;
+  align-items: center;
+  gap: 0;
+  background: rgba(10,10,10,0.9);
+  border: 1px solid rgba(255,255,255,0.15);
+  border-radius: 8px;
+  padding: 4px 8px;
+  backdrop-filter: blur(10px);
+  animation: barSlideIn 1s 1s ease both;
+  z-index: 10;
+}
+
+@keyframes barSlideIn {
+  from { opacity: 0; transform: translateY(-8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.yrp-brand-mini {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding-right: 8px;
+  border-right: 1px solid rgba(255,255,255,0.1);
+  margin-right: 6px;
+}
+.yrp-brand-mini span:first-child { color: #FF0000; font-size: 13px; }
+.yrp-brand-mini span:last-child { color: #FF0000; font-size: 8px; font-family: var(--mono); font-weight: 700; letter-spacing: 0.1em; }
+
+.yrp-mini-btns { display: flex; gap: 2px; }
+.yrp-mini-btn {
+  width: 22px; height: 22px;
+  border-radius: 4px;
+  background: transparent;
+  border: none;
+  color: #888;
+  font-size: 12px;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.15s;
+}
+.yrp-mini-btn:hover { background: rgba(255,255,255,0.1); color: #fff; }
+
+/* Badge */
+.yt-badge {
+  position: absolute;
+  top: 42px; right: 4%;
+  background: rgba(255,0,0,0.12);
+  border: 1px solid rgba(255,0,0,0.35);
+  border-radius: 4px;
+  padding: 2px 8px;
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 700;
+  color: #FF0000;
+  letter-spacing: 0.06em;
+  animation: badgePop 0.3s 2s ease both;
+}
+@keyframes badgePop { from{opacity:0;transform:scale(0.8)} to{opacity:1;transform:scale(1)} }
+
+/* YT sidebar */
+.yt-sidebar-area {
+  position: absolute;
+  right: 0; top: 0;
+  width: 32%; height: 100%;
+  background: rgba(0,0,0,0.6);
+  border-left: 1px solid rgba(255,255,255,0.05);
+  padding: 12px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  overflow: hidden;
+}
+
+.yt-thumb {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+}
+
+.yt-thumb-img {
+  width: 72px;
+  aspect-ratio: 16/9;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+
+.yt-thumb-info { flex: 1; }
+.yt-thumb-title {
+  font-size: 8px;
+  color: rgba(255,255,255,0.7);
+  line-height: 1.3;
+  margin-bottom: 3px;
+}
+.yt-thumb-meta { font-size: 7px; color: rgba(255,255,255,0.3); }
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ── STATS BAR ── */
+.stats-bar {
+  background: var(--bg2);
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  padding: 24px 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  overflow: hidden;
+}
+
+.stat-item {
+  flex: 1;
+  text-align: center;
+  padding: 0 32px;
+  border-right: 1px solid var(--border);
+}
+.stat-item:last-child { border-right: none; }
+
+.stat-num {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 42px;
+  color: var(--red);
+  line-height: 1;
+  letter-spacing: 0.02em;
+}
+
+.stat-label {
+  font-size: 11px;
+  color: var(--text-faint);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  margin-top: 4px;
+}
+
+/* ── SECTION BASE ── */
+section {
+  padding: 100px 48px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.section-tag {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--red);
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.section-tag::before {
+  content: '';
+  width: 24px; height: 1px;
+  background: var(--red);
+}
+
+.section-title {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: clamp(40px, 6vw, 72px);
+  line-height: 0.95;
+  margin-bottom: 16px;
+  letter-spacing: -0.01em;
+}
+
+.section-sub {
+  font-size: 16px;
+  color: var(--text-dim);
+  font-weight: 300;
+  line-height: 1.7;
+  max-width: 480px;
+}
+
+/* ── FEATURES GRID ── */
+.features-layout {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px;
+  background: var(--border);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  overflow: hidden;
+  margin-top: 64px;
+}
+
+.feature-card {
+  background: var(--bg2);
+  padding: 40px;
+  position: relative;
+  overflow: hidden;
+  transition: background 0.3s;
+}
+
+.feature-card:hover { background: #111; }
+
+.feature-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--red), transparent);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.feature-card:hover::before { opacity: 1; }
+
+.feature-card.large {
+  grid-column: span 2;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 48px;
+  align-items: center;
+}
+
+.feature-num {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 80px;
+  color: rgba(255,0,0,0.06);
+  line-height: 1;
+  position: absolute;
+  top: 16px; right: 24px;
+  pointer-events: none;
+  transition: color 0.3s;
+}
+.feature-card:hover .feature-num { color: rgba(255,0,0,0.1); }
+
+.feature-icon {
+  width: 48px; height: 48px;
+  background: var(--red-faint);
+  border: 1px solid var(--border-red);
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 22px;
+  margin-bottom: 20px;
+  transition: all 0.3s;
+}
+.feature-card:hover .feature-icon {
+  background: rgba(255,0,0,0.1);
+  border-color: rgba(255,0,0,0.4);
+  box-shadow: 0 0 20px rgba(255,0,0,0.15);
+}
+
+.feature-title {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 28px;
+  letter-spacing: 0.02em;
+  margin-bottom: 10px;
+  color: var(--text);
+}
+
+.feature-desc {
+  font-size: 14px;
+  color: var(--text-dim);
+  line-height: 1.7;
+  font-weight: 300;
+}
+
+/* Feature visual — slider demo */
+.slider-demo {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 24px;
+}
+
+.slider-demo-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--text-faint);
+  font-family: var(--mono);
+  margin-bottom: 12px;
+}
+
+.slider-demo-label span:last-child { color: var(--red); }
+
+.slider-track {
+  height: 4px;
+  background: rgba(255,255,255,0.08);
+  border-radius: 2px;
+  position: relative;
+  margin-bottom: 16px;
+}
+
+.slider-fill {
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 60%;
+  background: var(--red);
+  border-radius: 2px;
+  animation: sliderAnim 4s ease-in-out infinite;
+}
+
+@keyframes sliderAnim {
+  0%,100% { width: 25%; }
+  50% { width: 75%; }
+}
+
+.slider-thumb {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 14px; height: 14px;
+  background: var(--red);
+  border-radius: 50%;
+  box-shadow: 0 0 10px rgba(255,0,0,0.5);
+  left: 60%;
+  animation: thumbAnim 4s ease-in-out infinite;
+}
+
+@keyframes thumbAnim {
+  0%,100% { left: 25%; }
+  50% { left: 75%; }
+}
+
+.slider-ticks {
+  display: flex;
+  justify-content: space-between;
+  font-size: 9px;
+  color: var(--text-faint);
+  font-family: var(--mono);
+}
+
+/* Rotation visual */
+.rotation-demo {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.rotation-btn-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.rot-btn {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.rot-btn:hover, .rot-btn.active {
+  background: var(--red-faint);
+  border-color: var(--border-red);
+}
+
+.rot-btn.active .rot-icon { color: var(--red); }
+.rot-btn.active .rot-label { color: #fff; }
+
+.rot-icon { font-size: 20px; color: var(--text-faint); }
+.rot-label { font-size: 10px; font-family: var(--mono); color: var(--text-faint); font-weight: 700; }
+
+/* ── SHORTCUTS SECTION ── */
+.shortcuts-section {
+  padding: 100px 0;
+  background: var(--bg2);
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  width: 100%;
+}
+
+.shortcuts-inner {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 48px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 80px;
+  align-items: center;
+}
+
+.shortcuts-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 40px;
+}
+
+.shortcut-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px;
+  border-radius: 8px;
+  transition: background 0.15s;
+  border: 1px solid transparent;
+}
+
+.shortcut-row:hover {
+  background: var(--surface);
+  border-color: var(--border);
+}
+
+.shortcut-name {
+  font-size: 14px;
+  color: var(--text-dim);
+  font-weight: 300;
+}
+
+.shortcut-keys {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+
+.key {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-bottom: 2px solid rgba(255,255,255,0.12);
+  border-radius: 5px;
+  padding: 4px 10px;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-dim);
+  letter-spacing: 0.05em;
+}
+
+.key.red { color: var(--red); border-color: var(--border-red); border-bottom-color: rgba(255,0,0,0.3); }
+
+.key-plus { color: var(--text-faint); font-size: 11px; }
+
+/* Keyboard visual */
+.keyboard-visual {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 32px;
+  position: relative;
+  overflow: hidden;
+}
+
+.keyboard-visual::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 60% 40%, rgba(255,0,0,0.05), transparent 60%);
+}
+
+.kb-row { display: flex; gap: 6px; margin-bottom: 6px; justify-content: center; }
+
+.kb-key {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-bottom: 3px solid rgba(255,255,255,0.08);
+  border-radius: 6px;
+  padding: 8px 10px;
+  font-size: 9px;
+  font-family: var(--mono);
+  color: var(--text-faint);
+  min-width: 32px;
+  text-align: center;
+  transition: all 0.15s;
+  cursor: default;
+}
+
+.kb-key.lit {
+  background: var(--red-faint);
+  border-color: var(--border-red);
+  color: var(--red);
+  border-bottom-color: rgba(255,0,0,0.2);
+  box-shadow: 0 0 12px rgba(255,0,0,0.1);
+  animation: keyPulse 2s ease-in-out infinite;
+}
+
+@keyframes keyPulse {
+  0%,100% { box-shadow: 0 0 12px rgba(255,0,0,0.1); }
+  50% { box-shadow: 0 0 20px rgba(255,0,0,0.25); }
+}
+
+.kb-key.wide { min-width: 56px; }
+.kb-key.wider { min-width: 80px; }
+.kb-key.arrow { min-width: 28px; font-size: 11px; }
+
+/* ── HOW IT WORKS ── */
+.how-section {
+  padding: 100px 48px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.steps-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+  margin-top: 64px;
+}
+
+.step-card {
+  position: relative;
+  padding: 36px 28px;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+  transition: all 0.3s;
+}
+
+.step-card:hover {
+  border-color: var(--border-red);
+  transform: translateY(-4px);
+  box-shadow: 0 20px 60px rgba(0,0,0,0.4), 0 0 40px rgba(255,0,0,0.05);
+}
+
+.step-num {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 100px;
+  color: rgba(255,0,0,0.05);
+  line-height: 1;
+  position: absolute;
+  top: -10px; right: 16px;
+  pointer-events: none;
+}
+
+.step-icon {
+  width: 44px; height: 44px;
+  background: var(--red-faint);
+  border: 1px solid var(--border-red);
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px;
+  margin-bottom: 20px;
+}
+
+.step-title {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 24px;
+  letter-spacing: 0.03em;
+  margin-bottom: 10px;
+}
+
+.step-desc {
+  font-size: 13px;
+  color: var(--text-dim);
+  line-height: 1.7;
+  font-weight: 300;
+}
+
+/* ── PRIVACY SECTION ── */
+.privacy-section {
+  background: var(--bg2);
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  padding: 80px 48px;
+}
+
+.privacy-inner {
+  max-width: 1200px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 80px;
+  align-items: start;
+}
+
+.privacy-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.priv-card {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 20px;
+  transition: all 0.2s;
+}
+
+.priv-card:hover { border-color: var(--border-red); background: var(--red-faint); }
+
+.priv-icon { font-size: 24px; margin-bottom: 10px; }
+.priv-title { font-size: 13px; font-weight: 500; margin-bottom: 4px; }
+.priv-desc { font-size: 11px; color: var(--text-dim); line-height: 1.5; }
+
+/* ── CTA ── */
+.cta-section {
+  padding: 120px 48px;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+
+.cta-section::before {
+  content: '';
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  width: 500px; height: 500px;
+  background: radial-gradient(circle, rgba(255,0,0,0.08), transparent 70%);
+  pointer-events: none;
+}
+
+.cta-title {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: clamp(52px, 8vw, 100px);
+  line-height: 0.95;
+  letter-spacing: -0.01em;
+  margin-bottom: 24px;
+  max-width: 800px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.cta-sub {
+  font-size: 16px;
+  color: var(--text-dim);
+  margin-bottom: 48px;
+  font-weight: 300;
+}
+
+/* ── FOOTER ── */
+footer {
+  padding: 40px 48px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.footer-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.footer-copy {
+  font-size: 12px;
+  color: var(--text-faint);
+}
+
+.footer-links {
+  display: flex;
+  gap: 24px;
+}
+
+.footer-links a {
+  font-size: 12px;
+  color: var(--text-faint);
+  text-decoration: none;
+  transition: color 0.2s;
+}
+
+.footer-links a:hover { color: var(--text-dim); }
+
+/* ── SCROLL REVEAL ── */
+.reveal {
+  opacity: 0;
+  transform: translateY(30px);
+  transition: opacity 0.7s ease, transform 0.7s ease;
+}
+.reveal.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* ── RESPONSIVE ── */
+@media (max-width: 768px) {
+  nav { padding: 16px 20px; }
+  .nav-links { display: none; }
+  section, .how-section, .privacy-section, .cta-section { padding: 60px 20px; }
+  .stats-bar { padding: 24px 20px; gap: 0; flex-wrap: wrap; }
+  .stat-item { flex: 1 1 50%; border-right: none; border-bottom: 1px solid var(--border); padding: 16px; }
+  .features-layout { grid-template-columns: 1fr; }
+  .feature-card.large { grid-column: span 1; grid-template-columns: 1fr; gap: 24px; }
+  .shortcuts-inner { grid-template-columns: 1fr; gap: 40px; }
+  .steps-grid { grid-template-columns: 1fr; }
+  .privacy-inner { grid-template-columns: 1fr; gap: 40px; }
+  .hero-mockup { display: none; }
+}
+</style>
+</head>
+<body>
+
+<!-- Custom cursor -->
+<div class="cursor" id="cursor"></div>
+<div class="cursor-ring" id="cursorRing"></div>
+
+<!-- NAV -->
+<nav>
+  <a href="#" class="nav-logo">
+    <div class="nav-logo-icon">↻</div>
+    <span class="nav-logo-text">ROTATE<span>PRO</span></span>
+  </a>
+  <ul class="nav-links">
+    <li><a href="#features">Features</a></li>
+    <li><a href="#shortcuts">Shortcuts</a></li>
+    <li><a href="#how">How it works</a></li>
+    <li><a href="#privacy">Privacy</a></li>
+    <li><a href="https://chromewebstore.google.com" class="nav-cta" target="_blank">Add to Chrome — Free</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-bg-text">ROTATE</div>
+
+  <div class="hero-badge">Chrome Extension · Free Forever</div>
+
+  <h1 class="hero-title">
+    <span class="line-red">ROTATE</span>
+    <span>ANY VIDEO</span>
+    <span class="line-dim">ANY ANGLE</span>
+  </h1>
+
+  <p class="hero-sub">
+    Tilt, flip, and spin YouTube videos to exactly where you want them.
+    90°, 180°, 270°, or any custom degree — with one click.
+  </p>
+
+  <div class="hero-actions">
+    <a href="https://chromewebstore.google.com" class="btn-primary" target="_blank">
+      ↓ &nbsp; Add to Chrome — It's Free
+    </a>
+    <a href="#features" class="btn-ghost">See Features →</a>
+  </div>
+
+  <div class="hero-mockup">
+    <div class="mockup-browser">
+      <div class="mockup-bar">
+        <div class="mockup-dots">
+          <div class="mockup-dot"></div>
+          <div class="mockup-dot"></div>
+          <div class="mockup-dot"></div>
+        </div>
+        <div class="mockup-url">youtube.com/watch?v=dQw4w9WgXcQ</div>
+      </div>
+      <div class="mockup-screen">
+        <div class="yt-bg"></div>
+        <div class="yt-video-area">
+          <div class="video-content">
+            <svg viewBox="0 0 400 225" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="g1" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#ff0066" stop-opacity="0"/>
+                  <stop offset="50%" stop-color="#ff0066" stop-opacity="1"/>
+                  <stop offset="100%" stop-color="#ff0066" stop-opacity="0.2"/>
+                </linearGradient>
+                <linearGradient id="g2" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#00ffcc" stop-opacity="0"/>
+                  <stop offset="40%" stop-color="#00ffcc" stop-opacity="0.8"/>
+                  <stop offset="100%" stop-color="#00ffcc" stop-opacity="0"/>
+                </linearGradient>
+              </defs>
+              <line x1="100" y1="225" x2="220" y2="0" stroke="url(#g1)" stroke-width="1.5"/>
+              <line x1="140" y1="225" x2="260" y2="0" stroke="url(#g1)" stroke-width="1"/>
+              <line x1="80" y1="225" x2="200" y2="0" stroke="url(#g2)" stroke-width="1.5"/>
+              <line x1="50" y1="225" x2="170" y2="0" stroke="url(#g2)" stroke-width="0.8"/>
+              <line x1="0" y1="180" x2="400" y2="160" stroke="rgba(255,0,102,0.12)" stroke-width="0.5"/>
+              <line x1="0" y1="195" x2="400" y2="175" stroke="rgba(0,255,204,0.1)" stroke-width="0.5"/>
+              <line x1="0" y1="210" x2="400" y2="190" stroke="rgba(255,0,102,0.08)" stroke-width="0.5"/>
+            </svg>
+            <div class="video-play">▶</div>
+          </div>
+        </div>
+
+        <!-- ROTATE PRO overlay bar -->
+        <div class="yt-overlay-bar">
+          <div class="yrp-brand-mini">
+            <span>↻</span>
+            <span>ROTATE PRO</span>
+          </div>
+          <div class="yrp-mini-btns">
+            <div class="yrp-mini-btn" title="CW">⟳</div>
+            <div class="yrp-mini-btn" title="CCW">⟲</div>
+            <div class="yrp-mini-btn" title="Flip H">⇔</div>
+            <div class="yrp-mini-btn" title="Reset">↺</div>
+            <div class="yrp-mini-btn" title="Hide">−</div>
+          </div>
+        </div>
+        <div class="yt-badge">−15°</div>
+
+        <!-- YT sidebar thumbnails -->
+        <div class="yt-sidebar-area">
+          <div style="font-size:9px;color:#555;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:6px;">Up Next</div>
+          <div class="yt-thumb">
+            <div class="yt-thumb-img" style="background:linear-gradient(135deg,#1a1a2e,#16213e);"></div>
+            <div class="yt-thumb-info">
+              <div class="yt-thumb-title">How to Build a Chrome Extension from Scratch</div>
+              <div class="yt-thumb-meta">Dev Lab · 54K views</div>
+            </div>
+          </div>
+          <div class="yt-thumb">
+            <div class="yt-thumb-img" style="background:linear-gradient(135deg,#2d1b00,#1a0a00);"></div>
+            <div class="yt-thumb-info">
+              <div class="yt-thumb-title">YouTube Dark Mode Tips You Didn't Know</div>
+              <div class="yt-thumb-meta">TechTalk · 1.2M views</div>
+            </div>
+          </div>
+          <div class="yt-thumb">
+            <div class="yt-thumb-img" style="background:linear-gradient(135deg,#001a0a,#000d05);"></div>
+            <div class="yt-thumb-info">
+              <div class="yt-thumb-title">Building Extensions with Manifest V3</div>
+              <div class="yt-thumb-meta">Google Dev · 890K views</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- STATS BAR -->
+<div class="stats-bar">
+  <div class="stat-item">
+    <div class="stat-num">360°</div>
+    <div class="stat-label">Full Rotation Range</div>
+  </div>
+  <div class="stat-item">
+    <div class="stat-num">5</div>
+    <div class="stat-label">Keyboard Shortcuts</div>
+  </div>
+  <div class="stat-item">
+    <div class="stat-num">0</div>
+    <div class="stat-label">Data Collected</div>
+  </div>
+  <div class="stat-item">
+    <div class="stat-num">FREE</div>
+    <div class="stat-label">Always & Forever</div>
+  </div>
+</div>
+
+<!-- FEATURES -->
+<section id="features">
+  <div class="section-tag reveal">Features</div>
+  <h2 class="section-title reveal">BUILT FOR<br/><span style="color:var(--red)">COMFORT</span></h2>
+  <p class="section-sub reveal">Every feature designed around one goal — watch YouTube exactly how you want.</p>
+
+  <div class="features-layout reveal">
+
+    <!-- Large card: Quick Presets + Visual -->
+    <div class="feature-card large">
+      <div>
+        <div class="feature-icon">⚡</div>
+        <div class="feature-title">Quick Presets</div>
+        <p class="feature-desc">One click to 90°, 180°, or 270°. No menus, no fuss. The most common rotations always one tap away — perfect for portrait videos or sideways viewing.</p>
+      </div>
+      <div class="rotation-demo">
+        <div class="rotation-btn-row">
+          <div class="rot-btn active">
+            <div class="rot-icon">↻</div>
+            <div class="rot-label">90°</div>
+          </div>
+          <div class="rot-btn">
+            <div class="rot-icon">↩</div>
+            <div class="rot-label">180°</div>
+          </div>
+          <div class="rot-btn">
+            <div class="rot-icon">↺</div>
+            <div class="rot-label">270°</div>
+          </div>
+        </div>
+        <div class="slider-demo">
+          <div class="slider-demo-label">
+            <span>Precision Control</span>
+            <span id="sliderVal">54°</span>
+          </div>
+          <div class="slider-track">
+            <div class="slider-fill"></div>
+            <div class="slider-thumb"></div>
+          </div>
+          <div class="slider-ticks">
+            <span>0°</span><span>90°</span><span>180°</span><span>270°</span><span>360°</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Card: Flip -->
+    <div class="feature-card">
+      <div class="feature-num">02</div>
+      <div class="feature-icon">⇔</div>
+      <div class="feature-title">Flip & Mirror</div>
+      <p class="feature-desc">Horizontal and vertical flip. Fix mirrored streams, front-camera recordings, or just get a different perspective.</p>
+    </div>
+
+    <!-- Card: Draggable -->
+    <div class="feature-card">
+      <div class="feature-num">03</div>
+      <div class="feature-icon">✥</div>
+      <div class="feature-title">Draggable Overlay</div>
+      <p class="feature-desc">The control bar goes wherever you want it. Drag to any corner of the screen. Position saved automatically between sessions.</p>
+    </div>
+
+    <!-- Card: Auto Save -->
+    <div class="feature-card">
+      <div class="feature-num">04</div>
+      <div class="feature-icon">💾</div>
+      <div class="feature-title">Auto Save State</div>
+      <p class="feature-desc">Your rotation preference is remembered. Come back to the same video — it picks up exactly where you left off.</p>
+    </div>
+
+    <!-- Card: Lightweight -->
+    <div class="feature-card">
+      <div class="feature-num">05</div>
+      <div class="feature-icon">🪶</div>
+      <div class="feature-title">Zero Overhead</div>
+      <p class="feature-desc">Pure CSS transforms. No canvas manipulation, no video re-encoding. Buttery smooth — literally zero performance impact on playback.</p>
+    </div>
+
+  </div>
+</section>
+
+<!-- SHORTCUTS -->
+<div class="shortcuts-section" id="shortcuts">
+  <div class="shortcuts-inner">
+    <div>
+      <div class="section-tag reveal">Keyboard</div>
+      <h2 class="section-title reveal">STAY IN<br/><span style="color:var(--red)">THE FLOW</span></h2>
+      <p class="section-sub reveal" style="margin-bottom:0;">Never touch the mouse. Every function has a shortcut — rotate, flip, fine-tune, reset.</p>
+      <div class="shortcuts-list reveal">
+        <div class="shortcut-row">
+          <span class="shortcut-name">Rotate 90° Clockwise</span>
+          <div class="shortcut-keys">
+            <span class="key red">ALT</span>
+            <span class="key-plus">+</span>
+            <span class="key red">R</span>
+          </div>
+        </div>
+        <div class="shortcut-row">
+          <span class="shortcut-name">Flip Horizontal</span>
+          <div class="shortcut-keys">
+            <span class="key">ALT</span>
+            <span class="key-plus">+</span>
+            <span class="key">H</span>
+          </div>
+        </div>
+        <div class="shortcut-row">
+          <span class="shortcut-name">Reset Everything</span>
+          <div class="shortcut-keys">
+            <span class="key">ALT</span>
+            <span class="key-plus">+</span>
+            <span class="key">SHIFT</span>
+            <span class="key-plus">+</span>
+            <span class="key">R</span>
+          </div>
+        </div>
+        <div class="shortcut-row">
+          <span class="shortcut-name">Fine Rotate +1°</span>
+          <div class="shortcut-keys">
+            <span class="key">ALT</span>
+            <span class="key-plus">+</span>
+            <span class="key">↑</span>
+          </div>
+        </div>
+        <div class="shortcut-row">
+          <span class="shortcut-name">Fine Rotate −1°</span>
+          <div class="shortcut-keys">
+            <span class="key">ALT</span>
+            <span class="key-plus">+</span>
+            <span class="key">↓</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Keyboard visual -->
+    <div class="keyboard-visual reveal">
+      <div class="kb-row">
+        <div class="kb-key wider">TAB</div>
+        <div class="kb-key">Q</div>
+        <div class="kb-key">W</div>
+        <div class="kb-key">E</div>
+        <div class="kb-key">R</div>
+        <div class="kb-key lit">R</div>
+        <div class="kb-key">T</div>
+      </div>
+      <div class="kb-row">
+        <div class="kb-key wider">CAPS</div>
+        <div class="kb-key">A</div>
+        <div class="kb-key">S</div>
+        <div class="kb-key">D</div>
+        <div class="kb-key">F</div>
+        <div class="kb-key lit">H</div>
+        <div class="kb-key">J</div>
+      </div>
+      <div class="kb-row">
+        <div class="kb-key wider lit">SHIFT</div>
+        <div class="kb-key">Z</div>
+        <div class="kb-key">X</div>
+        <div class="kb-key">C</div>
+        <div class="kb-key">V</div>
+        <div class="kb-key">B</div>
+        <div class="kb-key">N</div>
+      </div>
+      <div class="kb-row">
+        <div class="kb-key wide lit">ALT</div>
+        <div class="kb-key wider" style="min-width:120px;">SPACE</div>
+        <div class="kb-key arrow lit">↑</div>
+        <div class="kb-key arrow lit">↓</div>
+      </div>
+      <div style="text-align:center;margin-top:20px;font-family:var(--mono);font-size:10px;color:var(--text-faint);">
+        Highlighted keys = Rotate Pro shortcuts
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- HOW IT WORKS -->
+<div class="how-section" id="how">
+  <div class="section-tag reveal">How It Works</div>
+  <h2 class="section-title reveal">UP IN<br/><span style="color:var(--red)">30 SECONDS</span></h2>
+
+  <div class="steps-grid">
+    <div class="step-card reveal">
+      <div class="step-num">1</div>
+      <div class="step-icon">📦</div>
+      <div class="step-title">Install</div>
+      <p class="step-desc">Click "Add to Chrome" on the Chrome Web Store. No account, no signup, no email. Done in 3 seconds.</p>
+    </div>
+    <div class="step-card reveal">
+      <div class="step-num">2</div>
+      <div class="step-icon">▶️</div>
+      <div class="step-title">Open YouTube</div>
+      <p class="step-desc">Go to any YouTube video. The ROTATE PRO bar automatically appears in the top-right corner of the player.</p>
+    </div>
+    <div class="step-card reveal">
+      <div class="step-num">3</div>
+      <div class="step-icon">🔄</div>
+      <div class="step-title">Rotate</div>
+      <p class="step-desc">Click ⟳ to rotate clockwise, use the popup slider for precision, or just press ALT+R. That's it.</p>
+    </div>
+  </div>
+</div>
+
+<!-- PRIVACY -->
+<div class="privacy-section" id="privacy">
+  <div class="privacy-inner">
+    <div>
+      <div class="section-tag reveal">Privacy</div>
+      <h2 class="section-title reveal" style="font-size:clamp(36px,5vw,56px);">ZERO<br/><span style="color:var(--red)">TRACKING</span></h2>
+      <p class="section-sub reveal">We collect nothing. We track nothing. Your viewing habits are yours.</p>
+    </div>
+    <div class="privacy-cards reveal">
+      <div class="priv-card">
+        <div class="priv-icon">🔒</div>
+        <div class="priv-title">No Data Collection</div>
+        <div class="priv-desc">Zero personal information collected, ever. Not your name, email, or IP address.</div>
+      </div>
+      <div class="priv-card">
+        <div class="priv-icon">📡</div>
+        <div class="priv-title">No External Servers</div>
+        <div class="priv-desc">Everything runs locally in your browser. No requests to any third-party server.</div>
+      </div>
+      <div class="priv-card">
+        <div class="priv-icon">🕵️</div>
+        <div class="priv-title">No Analytics</div>
+        <div class="priv-desc">No Google Analytics, no Mixpanel, no telemetry of any kind. Invisible.</div>
+      </div>
+      <div class="priv-card">
+        <div class="priv-icon">💾</div>
+        <div class="priv-title">Local Storage Only</div>
+        <div class="priv-desc">Your rotation preferences are saved only on your device via chrome.storage.local.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CTA -->
+<div class="cta-section">
+  <h2 class="cta-title reveal">
+    STOP TILTING<br/>
+    <span style="color:var(--red)">YOUR HEAD.</span>
+  </h2>
+  <p class="cta-sub reveal">Install Rotate Pro. It takes 10 seconds.</p>
+  <div class="reveal">
+    <a href="https://chromewebstore.google.com" class="btn-primary" target="_blank" style="font-size:16px;padding:16px 36px;">
+      ↓ &nbsp; Add to Chrome — Free
+    </a>
+  </div>
+  <p style="margin-top:20px;font-size:12px;color:var(--text-faint);" class="reveal">
+    No account required &nbsp;·&nbsp; No payment &nbsp;·&nbsp; Open source
+  </p>
+</div>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-left">
+    <div style="font-family:'Bebas Neue';font-size:18px;letter-spacing:0.05em;">
+      ROTATE<span style="color:var(--red)">PRO</span>
+    </div>
+    <span class="footer-copy">© 2026 Sai Smruti Ranjan Das · MIT License</span>
+  </div>
+  <div class="footer-links">
+    <a href="https://github.com/saismrutiranjan18/YouTube-Rotate-Pro" target="_blank">GitHub</a>
+    <a href="https://github.com/saismrutiranjan18/YouTube-Rotate-Pro/blob/main/privacy_policy.html" target="_blank">Privacy Policy</a>
+    <a href="https://github.com/saismrutiranjan18/YouTube-Rotate-Pro/issues" target="_blank">Support</a>
+  </div>
+</footer>
+
+<script>
+// ── CURSOR ────────────────────────────────────────────────
+const cursor = document.getElementById('cursor');
+const ring   = document.getElementById('cursorRing');
+let mx = 0, my = 0, rx = 0, ry = 0;
+
+document.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; });
+
+function animCursor() {
+  cursor.style.left = mx + 'px';
+  cursor.style.top  = my + 'px';
+  rx += (mx - rx) * 0.12;
+  ry += (my - ry) * 0.12;
+  ring.style.left = rx + 'px';
+  ring.style.top  = ry + 'px';
+  requestAnimationFrame(animCursor);
+}
+animCursor();
+
+document.querySelectorAll('a, button, .rot-btn, .priv-card, .step-card, .feature-card').forEach(el => {
+  el.addEventListener('mouseenter', () => {
+    cursor.style.width  = '20px';
+    cursor.style.height = '20px';
+    ring.style.width  = '50px';
+    ring.style.height = '50px';
+  });
+  el.addEventListener('mouseleave', () => {
+    cursor.style.width  = '10px';
+    cursor.style.height = '10px';
+    ring.style.width  = '36px';
+    ring.style.height = '36px';
+  });
+});
+
+// ── SCROLL REVEAL ─────────────────────────────────────────
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach((e, i) => {
+    if (e.isIntersecting) {
+      e.target.style.transitionDelay = (i * 0.08) + 's';
+      e.target.classList.add('visible');
+    }
+  });
+}, { threshold: 0.1, rootMargin: '0px 0px -40px 0px' });
+
+document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+// ── ROTATION PRESET BUTTONS ───────────────────────────────
+document.querySelectorAll('.rot-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.rot-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  });
+});
+
+// ── SLIDER VALUE ANIMATION ────────────────────────────────
+let val = 54;
+let dir = 1;
+setInterval(() => {
+  val += dir * 2;
+  if (val >= 270) dir = -1;
+  if (val <= 0)   dir = 1;
+  const el = document.getElementById('sliderVal');
+  if (el) el.textContent = val + '°';
+}, 60);
+
+// ── NAV SCROLL EFFECT ─────────────────────────────────────
+window.addEventListener('scroll', () => {
+  const nav = document.querySelector('nav');
+  if (window.scrollY > 50) {
+    nav.style.borderBottomColor = 'rgba(255,255,255,0.12)';
+  } else {
+    nav.style.borderBottomColor = 'rgba(255,255,255,0.08)';
+  }
+});
+</script>
+</body>
+</html>
